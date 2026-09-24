@@ -38,22 +38,25 @@ git clone git@github.com:paweljelonek/xwallpaper-gui.git
 cd xwallpaper-gui
 ```
 
-#### Virtual Environment
+### 3. (Optional) Virtual Environment
 
 A virtual environment is optional (there are no pip dependencies), but if you use one you must give it access to the system `gi` package so Python can find the GTK3 libraries. Pick whichever tool you prefer:
 
 **Option A - `venv`** (recommended)
 
 ```bash
-python3 -m venv venv
+/usr/bin/python3 -m venv --system-site-packages venv
 source venv/bin/activate
-echo "/usr/lib/python3/dist-packages" > "$(python -c 'import site; print(site.getsitepackages()[0])')/system-gi.pth"
 ```
+
+> The venv must use the **system** Python (`/usr/bin/python3`), because the system `gi` package ships a compiled extension built only for that Python version. A bare `python3` may resolve to a pyenv/other interpreter and fail with `cannot import name '_gi' from partially initialized module 'gi'`.
 
 **Option B - `pyenv`**
 
 ```bash
-pyenv virtualenv 3.12 xwallpaper-gui
+# the version MUST match the system Python - check with: /usr/bin/python3 -V
+# e.g. 3.10 on Linux Mint 21.x (install it first if needed: pyenv install 3.10)
+pyenv virtualenv 3.10 xwallpaper-gui
 pyenv local xwallpaper-gui
 echo "/usr/lib/python3/dist-packages" > "$(python -c 'import site; print(site.getsitepackages()[0])')/system-gi.pth"
 ```
@@ -62,10 +65,10 @@ echo "/usr/lib/python3/dist-packages" > "$(python -c 'import site; print(site.ge
 
 [`uv`](https://github.com/astral-sh/uv) is an extremely fast Python package and project manager written in Rust, developed by [Astral](https://astral.sh/). It's a drop-in replacement for `pip`, `venv`, `pyenv` and more. See the full documentation at https://docs.astral.sh/uv/.
 
-`uv` can pull in the system packages directly with `--system-site-packages`, so no `.pth` trick is needed:
+`uv` can pull in the system packages directly with `--system-site-packages`, so no `.pth` trick is needed. Point it at the system Python explicitly, otherwise it may pick a pyenv or uv-managed interpreter of a different version:
 
 ```bash
-uv venv --system-site-packages
+uv venv --python /usr/bin/python3 --system-site-packages
 source .venv/bin/activate
 ```
 
@@ -73,7 +76,7 @@ source .venv/bin/activate
 
 Run the application:
 ```bash
-python main.py
+python3 main.py
 ```
 
 ### Command Line Arguments
