@@ -1,7 +1,9 @@
 import os
 
 NAME = "xwallpaper-gui"
-VERSION = "public preview"
+VERSION = "0.9.0"
+STAGE = "public preview"
+VERSION_LABEL = f"{VERSION} ({STAGE})"
 DESCRIPTION = (
     "A modern, lightweight graphical user interface designed for seamlessly "
     "managing wallpapers across multiple displays in X11 desktop environments.\n"
@@ -14,6 +16,7 @@ DESCRIPTION = (
 )
 AUTHOR = "Pawel Jelonek"
 URL = "https://github.com/paweljelonek/xwallpaper-gui"
+RELEASES_URL = URL + "/releases"
 XWALLPAPER_URL = "https://github.com/stoeckmann/xwallpaper"
 LICENSE = "MIT"
 

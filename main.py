@@ -1,3 +1,4 @@
+#!/usr/bin/python3
 import os
 import sys
 from pathlib import Path
@@ -10,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR / "src"))
 
 import xrandr
-from gui import AppWindow, ensure_single_instance, setup_ipc_server
+from gui import AppWindow, ensure_single_instance, refresh_autostart, setup_ipc_server
 from tray import start_tray
 
 
@@ -43,6 +44,7 @@ class XWallpaperApp(Gtk.Application):
     def do_activate(self):
         if self._window is None:
             self._server = ensure_single_instance()
+            refresh_autostart()
             self._window = AppWindow(self)
             setup_ipc_server(self._server, self._window)
 

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=xwallpaper gui
+GenericName=Wallpaper Manager
+Comment=Set different wallpapers on multiple monitors
+Exec=xwallpaper-gui
+Icon=xwallpaper-gui
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=wallpaper;background;monitor;xwallpaper;
+StartupNotify=true
