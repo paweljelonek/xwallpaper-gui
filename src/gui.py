@@ -85,7 +85,7 @@ def setup_ipc_server(server, app):
 
 class AppWindow(Gtk.ApplicationWindow):
     def __init__(self, gtk_app):
-        super().__init__(application=gtk_app, title=f"xwallpaper gui ({info.VERSION})")
+        super().__init__(application=gtk_app, title=f"xwallpaper gui ({info.VERSION_LABEL})")
         self.set_default_size(950, 700)
         self.connect("delete-event", self._on_delete)
 
@@ -409,7 +409,7 @@ class AppWindow(Gtk.ApplicationWindow):
 
         # Tytuł
         title_label = Gtk.Label()
-        title_label.set_markup(f"<span font='16' weight='bold'>{info.NAME}</span>\n<span font='10'>{info.VERSION}</span>")
+        title_label.set_markup(f"<span font='16' weight='bold'>{info.NAME}</span>\n<span font='10'>{info.VERSION_LABEL}</span>")
         title_label.set_justify(Gtk.Justification.CENTER)
         vbox.pack_start(title_label, False, False, 0)
         
