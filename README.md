@@ -5,7 +5,7 @@
 <h1 align="center">xwallpaper-gui</h1>
 
 <p align="center">
-  A lightweight GTK3 GUI for <a href="https://github.com/stoeckmann/xwallpaper">xwallpaper</a> - set a different wallpaper on each monitor.
+  A lightweight GTK3 GUI for <a href="https://github.com/stoeckmann/xwallpaper">xwallpaper</a> - set a different wallpaper on each monitor in an X11 session.
 </p>
 
 <p align="center">
@@ -14,6 +14,9 @@
 </p>
 
 ![xwallpaper-gui main window](docs/screenshot.png)
+
+> [!IMPORTANT]
+> **X11 only.** The app does not work under Wayland - see [Compatibility](#-compatibility).
 
 ## ✨ Features
 
@@ -33,9 +36,18 @@
 | Linux Mint 22.3 Cinnamon | X11 | ✅ Tested |
 | Any distribution | Wayland | ❌ Not supported |
 
-Other Debian/Ubuntu-based distributions with an X11 session should work but have not been tested. Wayland is not supported because `xwallpaper`, `xrandr` and the tray icon rely on X11 - check your session with `echo $XDG_SESSION_TYPE`.
+Other Debian/Ubuntu-based distributions with an X11 session should work but have not been tested.
+
+**Why X11 only?** Everything the app relies on is X11-specific:
+- `xwallpaper` draws the wallpaper on the X11 root window, which does not exist under Wayland - there the compositor draws the background itself.
+- Monitors are detected with `xrandr`.
+- The tray icon uses `Gtk.StatusIcon` (X11 system tray).
+
+Check your session with `echo $XDG_SESSION_TYPE` - it must print `x11`. On Linux Mint Cinnamon X11 is the default; if you switched to Wayland, pick **Cinnamon** (not *Cinnamon on Wayland*) on the login screen.
 
 ## 🚀 Installation
+
+Requires an **X11** session.
 
 Download `xwallpaper-gui_<version>_all.deb` from the [latest release](https://github.com/paweljelonek/xwallpaper-gui/releases/latest) and install it:
 
