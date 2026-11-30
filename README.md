@@ -13,7 +13,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/paweljelonek/xwallpaper-gui" alt="License: MIT"></a>
 </p>
 
-![xwallpaper-gui main window](docs/screenshot.png)
+<p align="center">
+  <img src="docs/screenshot.png" alt="xwallpaper-gui main window with two monitors configured" width="800">
+</p>
 
 > [!IMPORTANT]
 > **X11 only.** The app does not work under Wayland - see [Compatibility](#-compatibility).
