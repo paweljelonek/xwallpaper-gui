@@ -13,6 +13,12 @@ case "$VERSION" in
     *) echo "error: VERSION in src/info.py must start with a digit, got '$VERSION'" >&2; exit 1 ;;
 esac
 
+CHANGELOG_VERSION="$(sed -n '1s/^[^(]*(\([^)]*\)).*/\1/p' "$ROOT/packaging/changelog")"
+if [ "$CHANGELOG_VERSION" != "$VERSION" ]; then
+    echo "error: packaging/changelog starts with '$CHANGELOG_VERSION', expected '$VERSION' - add an entry for this version" >&2
+    exit 1
+fi
+
 PKG="$ROOT/build/${NAME}_${VERSION}_all"
 APP="$PKG/usr/share/$NAME"
 
@@ -35,6 +41,8 @@ chmod 755 "$PKG/usr/bin/$NAME"
 install -m 644 "$ROOT/packaging/$NAME.desktop" "$PKG/usr/share/applications/$NAME.desktop"
 install -m 644 "$ROOT/src/assets/icon.png" "$PKG/usr/share/pixmaps/$NAME.png"
 install -m 644 "$ROOT/LICENSE" "$PKG/usr/share/doc/$NAME/copyright"
+gzip -9n -c "$ROOT/packaging/changelog" > "$PKG/usr/share/doc/$NAME/changelog.gz"
+chmod 644 "$PKG/usr/share/doc/$NAME/changelog.gz"
 
 cat > "$PKG/DEBIAN/control" <<CONTROL
 Package: $NAME
@@ -53,6 +61,7 @@ Description: GTK3 GUI for xwallpaper
 CONTROL
 
 mkdir -p "$ROOT/dist"
-dpkg-deb --build --root-owner-group "$PKG" "$ROOT/dist/${NAME}_${VERSION}_all.deb"
+# xz instead of the zstd default on newer Ubuntu/Mint - readable by every dpkg version
+dpkg-deb -Zxz --build --root-owner-group "$PKG" "$ROOT/dist/${NAME}_${VERSION}_all.deb"
 (cd "$ROOT/dist" && sha256sum "${NAME}_${VERSION}_all.deb" > "${NAME}_${VERSION}_all.deb.sha256")
 echo "Built: dist/${NAME}_${VERSION}_all.deb"

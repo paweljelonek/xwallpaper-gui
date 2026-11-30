@@ -166,7 +166,7 @@ python -m pytest
 # -> dist/xwallpaper-gui_<version>_all.deb (+ .sha256)
 ```
 
-The version is taken from `VERSION` in `src/info.py` - bump it for every release, otherwise `apt` will not treat the new package as an upgrade.
+The version is taken from `VERSION` in `src/info.py` - bump it for every release, otherwise `apt` will not treat the new package as an upgrade. Add a matching entry at the top of `packaging/changelog` (Debian format, shipped as `changelog.gz`) and `CHANGELOG.md` - the build fails if `packaging/changelog` does not start with the current version.
 
 ## 🗺️ Roadmap
 
