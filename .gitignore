@@ -24,3 +24,7 @@ venv.bak/
 
 # pyenv
 .python-version
+
+# Packaging output
+build/
+dist/
