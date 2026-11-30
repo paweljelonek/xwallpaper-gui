@@ -87,12 +87,6 @@ python -m pytest
 
 Build the package with `./packaging/build-deb.sh` (output in `dist/`). For a new release bump `VERSION` in `src/info.py` and add matching entries to `packaging/changelog` and [CHANGELOG.md](CHANGELOG.md).
 
-## 🗺️ Roadmap
-
-- [ ] Support for other Linux Mint editions (MATE, Xfce).
-- [ ] Testing on other Debian/Ubuntu-based distributions.
-- [ ] Drag-and-drop support for images.
-
 ## 📄 License
 
 [MIT](LICENSE). This app is a frontend for [xwallpaper](https://github.com/stoeckmann/xwallpaper) by Tobias Stoeckmann.
