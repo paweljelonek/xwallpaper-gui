@@ -16,6 +16,7 @@ DESCRIPTION = (
 )
 AUTHOR = "Pawel Jelonek"
 URL = "https://github.com/paweljelonek/xwallpaper-gui"
+RELEASES_URL = URL + "/releases"
 XWALLPAPER_URL = "https://github.com/stoeckmann/xwallpaper"
 LICENSE = "MIT"
 
