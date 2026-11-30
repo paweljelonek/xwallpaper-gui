@@ -20,17 +20,39 @@ CONFIG_PATH = os.path.expanduser("~/.config/xwallpaper-gui/config.json")
 AUTOSTART_DIR = os.path.expanduser("~/.config/autostart")
 DESKTOP_FILE = os.path.join(AUTOSTART_DIR, "xwallpaper-gui.desktop")
 SOCKET_PATH = os.path.expanduser("~/.config/xwallpaper-gui/app.sock")
+PACKAGE_DIR = "/usr/share/xwallpaper-gui"
 
 
 def is_autostart_enabled():
     return os.path.exists(DESKTOP_FILE)
 
 
+def autostart_exec_command():
+    # Installed from the .deb package: use the launcher on PATH
+    if os.path.realpath(__file__).startswith(PACKAGE_DIR + os.sep):
+        return "xwallpaper-gui --startup"
+    main_py = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "main.py"))
+    return f"{sys.executable} {main_py} --startup"
+
+
+def refresh_autostart():
+    """Rewrite an existing autostart entry if it points to an outdated command,
+    e.g. a git checkout used before switching to the .deb package."""
+    if not is_autostart_enabled():
+        return
+    try:
+        with open(DESKTOP_FILE, "r", encoding="utf-8") as f:
+            current = f.read()
+    except OSError:
+        return
+    if f"Exec={autostart_exec_command()}\n" not in current:
+        toggle_autostart(True)
+
+
 def toggle_autostart(enable):
     if enable:
         os.makedirs(AUTOSTART_DIR, exist_ok=True)
-        main_py = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "main.py"))
-        exec_cmd = f"{sys.executable} {main_py} --startup"
+        exec_cmd = autostart_exec_command()
         content = (
             "[Desktop Entry]\nType=Application\nName=xwallpaper gui\n"
             "Comment=Wallpaper Manager\nExec={}\nTerminal=false\n"
