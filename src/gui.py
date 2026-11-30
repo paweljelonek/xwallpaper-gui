@@ -3,6 +3,8 @@ import sys
 import json
 import socket
 import threading
+import time
+import urllib.error
 import webbrowser
 
 import gi
@@ -12,22 +14,45 @@ from gi.repository import Gtk, GLib, GdkPixbuf
 
 import xrandr
 import info
+import updates
 
 CONFIG_PATH = os.path.expanduser("~/.config/xwallpaper-gui/config.json")
 AUTOSTART_DIR = os.path.expanduser("~/.config/autostart")
 DESKTOP_FILE = os.path.join(AUTOSTART_DIR, "xwallpaper-gui.desktop")
 SOCKET_PATH = os.path.expanduser("~/.config/xwallpaper-gui/app.sock")
+PACKAGE_DIR = "/usr/share/xwallpaper-gui"
 
 
 def is_autostart_enabled():
     return os.path.exists(DESKTOP_FILE)
 
 
+def autostart_exec_command():
+    # Installed from the .deb package: use the launcher on PATH
+    if os.path.realpath(__file__).startswith(PACKAGE_DIR + os.sep):
+        return "xwallpaper-gui --startup"
+    main_py = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "main.py"))
+    return f"{sys.executable} {main_py} --startup"
+
+
+def refresh_autostart():
+    """Rewrite an existing autostart entry if it points to an outdated command,
+    e.g. a git checkout used before switching to the .deb package."""
+    if not is_autostart_enabled():
+        return
+    try:
+        with open(DESKTOP_FILE, "r", encoding="utf-8") as f:
+            current = f.read()
+    except OSError:
+        return
+    if f"Exec={autostart_exec_command()}\n" not in current:
+        toggle_autostart(True)
+
+
 def toggle_autostart(enable):
     if enable:
         os.makedirs(AUTOSTART_DIR, exist_ok=True)
-        main_py = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "main.py"))
-        exec_cmd = f"{sys.executable} {main_py} --startup"
+        exec_cmd = autostart_exec_command()
         content = (
             "[Desktop Entry]\nType=Application\nName=xwallpaper gui\n"
             "Comment=Wallpaper Manager\nExec={}\nTerminal=false\n"
@@ -85,7 +110,7 @@ def setup_ipc_server(server, app):
 
 class AppWindow(Gtk.ApplicationWindow):
     def __init__(self, gtk_app):
-        super().__init__(application=gtk_app, title=f"xwallpaper gui ({info.VERSION})")
+        super().__init__(application=gtk_app, title=f"xwallpaper gui ({info.VERSION_LABEL})")
         self.set_default_size(950, 700)
         self.connect("delete-event", self._on_delete)
 
@@ -115,6 +140,12 @@ class AppWindow(Gtk.ApplicationWindow):
         self._setup_ui()
         self._load_monitors()
         self.show_all()
+        self._update_bar.hide()
+
+        if self.saved_config.get("_check_updates", True):
+            last = self.saved_config.get("_last_update_check", 0)
+            if time.time() - last >= updates.CHECK_INTERVAL:
+                self._check_for_updates(manual=False)
 
     # ------------------------------------------------------------------
     # UI setup
@@ -149,11 +180,19 @@ class AppWindow(Gtk.ApplicationWindow):
         self._apply_on_startup_item.connect("toggled", self._on_apply_on_startup_toggled)
         prefs_menu.append(self._apply_on_startup_item)
 
+        self._check_updates_item = Gtk.CheckMenuItem(label="Check for updates on startup")
+        self._check_updates_item.set_active(self.saved_config.get("_check_updates", True))
+        self._check_updates_item.connect("toggled", self._on_check_updates_toggled)
+        prefs_menu.append(self._check_updates_item)
+
         prefs_item.set_submenu(prefs_menu)
         menubar.append(prefs_item)
 
         help_item = Gtk.MenuItem(label="Help")
         help_menu = Gtk.Menu()
+        updates_item = Gtk.MenuItem(label="Check for Updates")
+        updates_item.connect("activate", lambda w: self._check_for_updates(manual=True))
+        help_menu.append(updates_item)
         about_item = Gtk.MenuItem(label="About")
         about_item.connect("activate", lambda w: self._show_about())
         help_menu.append(about_item)
@@ -161,6 +200,15 @@ class AppWindow(Gtk.ApplicationWindow):
         menubar.append(help_item)
 
         vbox.pack_start(menubar, False, False, 0)
+
+        # ---- Update notification (hidden until a newer release is found) ----
+        self._update_bar = Gtk.InfoBar(message_type=Gtk.MessageType.INFO, show_close_button=True)
+        self._update_label = Gtk.Label(xalign=0)
+        self._update_bar.get_content_area().pack_start(self._update_label, True, True, 0)
+        self._update_bar.add_button("Download", Gtk.ResponseType.ACCEPT)
+        self._update_bar.connect("response", self._on_update_bar_response)
+        self._update_url = info.RELEASES_URL
+        vbox.pack_start(self._update_bar, False, False, 0)
 
         # ---- Title ----
         title_label = Gtk.Label()
@@ -309,9 +357,67 @@ class AppWindow(Gtk.ApplicationWindow):
 
     def _on_apply_on_startup_toggled(self, widget):
         self.saved_config["_apply_on_startup"] = widget.get_active()
+        self._write_config()
+
+    def _on_check_updates_toggled(self, widget):
+        self.saved_config["_check_updates"] = widget.get_active()
+        self._write_config()
+
+    def _write_config(self):
         os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
         with open(CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(self.saved_config, f, indent=4)
+
+    # ------------------------------------------------------------------
+    # Updates
+    # ------------------------------------------------------------------
+
+    def _check_for_updates(self, manual):
+        def worker():
+            try:
+                version, url = updates.fetch_latest_release()
+                error = None
+            except urllib.error.HTTPError as e:
+                version, url = None, None
+                error = "No release has been published yet." if e.code == 404 else str(e)
+            except Exception as e:
+                version, url = None, None
+                error = str(e)
+            GLib.idle_add(self._on_update_result, manual, version, url, error)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_update_result(self, manual, version, url, error):
+        if error is None:
+            self.saved_config["_last_update_check"] = int(time.time())
+            self._write_config()
+
+        if version and updates.is_newer(version, info.VERSION):
+            self._update_url = url or info.RELEASES_URL
+            self._update_label.set_markup(
+                f"A new version <b>{GLib.markup_escape_text(version)}</b> is available "
+                f"(you have {info.VERSION})."
+            )
+            self._update_bar.show_all()
+            if manual:
+                self.show_window()
+        elif manual:
+            if error:
+                text, kind = f"Could not check for updates:\n{error}", Gtk.MessageType.WARNING
+            else:
+                text, kind = f"You are using the latest version ({info.VERSION}).", Gtk.MessageType.INFO
+            dialog = Gtk.MessageDialog(
+                transient_for=self, modal=True, message_type=kind,
+                buttons=Gtk.ButtonsType.OK, text=text,
+            )
+            dialog.run()
+            dialog.destroy()
+        return False
+
+    def _on_update_bar_response(self, bar, response):
+        if response == Gtk.ResponseType.ACCEPT:
+            webbrowser.open(self._update_url)
+        bar.hide()
 
     def _browse_image(self, path_entry):
         dialog = Gtk.FileChooserDialog(
@@ -343,10 +449,12 @@ class AppWindow(Gtk.ApplicationWindow):
 
     def _apply_wallpapers(self):
         configs = []
-        config_to_save = {
+        # Keep other internal settings (update check etc.), replace monitor entries
+        config_to_save = {k: v for k, v in self.saved_config.items() if k.startswith("_")}
+        config_to_save.update({
             "_last_directory": self.last_directory,
             "_apply_on_startup": self._apply_on_startup_item.get_active(),
-        }
+        })
 
         for m_name, widgets in self.monitor_rows.items():
             path = widgets["path_entry"].get_text()
@@ -406,7 +514,7 @@ class AppWindow(Gtk.ApplicationWindow):
 
         # Tytuł
         title_label = Gtk.Label()
-        title_label.set_markup(f"<span font='16' weight='bold'>{info.NAME}</span>\n<span font='10'>{info.VERSION}</span>")
+        title_label.set_markup(f"<span font='16' weight='bold'>{info.NAME}</span>\n<span font='10'>{info.VERSION_LABEL}</span>")
         title_label.set_justify(Gtk.Justification.CENTER)
         vbox.pack_start(title_label, False, False, 0)
         
