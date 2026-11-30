@@ -309,6 +309,9 @@ class AppWindow(Gtk.ApplicationWindow):
 
     def _on_apply_on_startup_toggled(self, widget):
         self.saved_config["_apply_on_startup"] = widget.get_active()
+        self._write_config()
+
+    def _write_config(self):
         os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
         with open(CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(self.saved_config, f, indent=4)
